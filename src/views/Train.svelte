@@ -293,7 +293,7 @@
       {#each list as ex (ex.id)}
         {@const h = perExercise[ex.id] ?? empty}
         <li>
-          <ExerciseRow exercise={ex} sets={h.today} last={h.last} bests={h.bests} other={h.other} kg={todayOnly ? volume(h.today, exById) : null}
+          <ExerciseRow exercise={ex} sets={h.today} last={h.last} bests={h.bests} other={h.other} kg={todayOnly ? volume(h.today, exById) || null : null}
             onlog={() => (logging = { exercise: ex })} onedit={set => (logging = { exercise: ex, set })} />
         </li>
       {/each}

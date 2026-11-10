@@ -19,6 +19,7 @@ export const cleanExercise = (raw, id = raw.id) => {
     kg: num(raw.kg),
     lifts: num(raw.lifts) > 1 ? Math.round(num(raw.lifts)) : null, // lifts per rep for compound moves; null = 1
     perSide: !!raw.perSide,
+    bodyLoad: typeof raw.bodyLoad === 'boolean' ? raw.bodyLoad : null, // body weight in the kg totals; null = by name (pull-ups, dips)
     desc: str(raw.desc),
     link: str(raw.link),
     archived: !!raw.archived,

@@ -665,7 +665,7 @@ test("after an update the what's-new screen shows once; a fresh install skips it
   expect(await seen()).toBe(VERSION)
 })
 
-test('body weight makes bodyweight sets count in the kg tally of the ✓ view and in the summary', async ({ page }) => {
+test('body weight counts in the kg tally of the ✓ view and in the summary for pull-ups, not push-ups', async ({ page }) => {
   await page.addInitScript(v => localStorage.setItem('exercise-tracker:settings', JSON.stringify({ lang: 'en', askHowItWent: false, lastBackup: Date.now(), lastSeenVersion: v, bodyKg: 80 })), VERSION)
   await open(page)
   await page.getByRole('button', { name: 'Start session' }).click()
@@ -674,16 +674,21 @@ test('body weight makes bodyweight sets count in the kg tally of the ✓ view an
   await expect(page.getByLabel('kg', { exact: true })).toHaveValue('') // bodyweight: kg stays empty
   await page.getByLabel('reps').fill('10')
   await page.getByRole('button', { name: 'Log set', exact: true }).click()
+  await page.getByRole('tab', { name: 'Back', exact: true }).click()
+  await page.getByRole('button', { name: 'Log set: Pull ups', exact: true }).click()
+  await page.getByLabel('reps').fill('8')
+  await page.getByRole('button', { name: 'Log set', exact: true }).click()
   await page.getByRole('tab', { name: 'Kettlebell Supergroup' }).click()
   await page.getByRole('button', { name: 'Log set: Halos', exact: true }).click()
   await page.getByRole('button', { name: 'Log set', exact: true }).click() // 10 @16kg
 
   await page.getByRole('button', { name: 'Only my current workout' }).click()
-  await expect(page.getByTestId('today-tally')).toHaveText('2 sets · 2 exercises · 960 kg')
-  await expect(row(page, 'Push ups').getByTestId('row-kg')).toHaveText('800 kg')
+  await expect(page.getByTestId('today-tally')).toHaveText('3 sets · 3 exercises · 800 kg') // 8 × 80 + 10 × 16; push-ups add none
+  await expect(row(page, 'Pull ups').getByTestId('row-kg')).toHaveText('640 kg')
+  await expect(row(page, 'Push ups').getByTestId('row-kg')).toHaveCount(0)
   await expect(row(page, 'Halos').getByTestId('row-kg')).toHaveText('160 kg')
   await page.getByRole('button', { name: 'Stop session' }).click()
-  await expect(page.getByTestId('summary')).toContainText('2 sets · 2 exercises · 960 kg volume')
+  await expect(page.getByTestId('summary')).toContainText('3 sets · 3 exercises · 800 kg volume')
   await expect(page.getByTestId('summary')).toContainText('Push ups: 10\n')
 })
 

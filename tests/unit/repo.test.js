@@ -5,7 +5,8 @@ import { createRepo, IDLE_CLOSE_MS } from '../../src/lib/repo.js'
 import { setRows, activityRows } from '../../src/lib/export.js'
 import { activityLabel } from '../../src/lib/activity.js'
 import { recapData } from '../../src/lib/recap.js'
-import { daily } from '../../src/lib/metrics.js'
+import { daily, metricsFor } from '../../src/lib/metrics.js'
+import { countsBodyweight } from '../../src/lib/summary.js'
 
 const L = { sets: 'sets', exercises: 'exercises', volume: 'volume', rest: 'Rest', total: 'total', avg: 'avg', longest: 'longest', autoClosed: 'auto-closed' }
 let now, repo, n = 0
@@ -383,24 +384,40 @@ describe('body weight on bodyweight sets', async () => {
   const { volume } = await import('../../src/lib/summary.js')
   const { recapData } = await import('../../src/lib/recap.js')
 
-  it('a bodyweight set carries the body weight of the moment and counts reps x body weight; weighted sets ignore it', async () => {
+  it('a bodyweight set carries the body weight of the moment and counts reps x body weight only where the whole body is lifted', async () => {
     await repo.startSession()
     const a = await repo.logSet({ exerciseId: 'pull-ups', reps: 8, bw: 80 })
     const b = await repo.logSet({ exerciseId: 'halos', reps: 10, kg: 16, bw: 80 })
     const c = await repo.logSet({ exerciseId: 'pull-ups', reps: 6 }) // no body weight known: nothing to count
+    const p = await repo.logSet({ exerciseId: 'push-ups', reps: 20, bw: 80 }) // stamped, but push-ups lift part of the body: no kg
     expect((await repo.db.sets.get(a)).bw).toBe(80)
     expect((await repo.db.sets.get(b)).bw).toBeUndefined()
     expect((await repo.db.sets.get(c)).bw).toBeUndefined()
+    expect((await repo.db.sets.get(p)).bw).toBe(80)
     at(T0 + 10 * MIN)
     const closed = await repo.stopSession(L)
-    expect(closed.summary).toContain('3 sets · 2 exercises · 800 kg volume')
+    expect(closed.summary).toContain('4 sets · 3 exercises · 800 kg volume')
     expect(closed.summary).toContain('Pull ups: 8, 6')
     const sets = await repo.db.sets.toArray()
-    expect(volume(sets)).toBe(800)
-    expect(setRows(sets, await repo.exportData()).map(r => [r.kg, r.body_kg, r.volume_kg])).toEqual([[null, 80, 640], [16, null, 160], [null, null, null]])
-    expect(daily(sets.filter(s => s.exerciseId === 'pull-ups'))[0]).toMatchObject({ volume: 640, maxKg: null })
-    const d = recapData({ session: closed, sets, exercisesById: { 'pull-ups': { id: 'pull-ups', name: 'Pull ups' }, halos: { id: 'halos', name: 'Halos' } } })
+    const byId = Object.fromEntries((await repo.db.exercises.toArray()).map(e => [e.id, e]))
+    expect(volume(sets, byId)).toBe(800)
+    expect(setRows(sets, await repo.exportData()).map(r => [r.kg, r.body_kg, r.volume_kg])).toEqual([[null, 80, 640], [16, null, 160], [null, null, null], [null, 80, null]])
+    expect(daily(sets.filter(s => s.exerciseId === 'pull-ups'), byId['pull-ups'])[0]).toMatchObject({ volume: 640, maxKg: null })
+    expect(daily(sets.filter(s => s.exerciseId === 'push-ups'), byId['push-ups'])[0]).toMatchObject({ volume: 0, reps: 20 })
+    expect(metricsFor(byId['push-ups'], sets.filter(s => s.exerciseId === 'push-ups'))).toEqual(['reps', 'sets'])
+    const d = recapData({ session: closed, sets, exercisesById: byId })
     expect(d.volume).toBe(800)
+  })
+
+  it('which exercises count the body weight: pull-ups, chin-ups and dips by name, or its own switch', () => {
+    const yes = ['Pull ups', 'Chin ups', 'Burpee Pull ups', 'Dips', 'Chest Dips', 'Dominadas', 'Dominadas supinas', 'Fondos', 'Pull-up negativas']
+    const no = ['Push ups', 'Crunches', 'Bench Dips', 'Fondos en banco', 'Air Squats', 'Plank', 'Inverted Row', 'Hanging Leg Raise', 'Lat Pulldown']
+    expect(yes.filter(name => !countsBodyweight({ name }))).toEqual([])
+    expect(no.filter(name => countsBodyweight({ name }))).toEqual([])
+    expect(countsBodyweight({ name: 'Mi ejercicio', names: { es: 'Dominadas australianas' } })).toBe(true)
+    expect(countsBodyweight({ name: 'Pistol Squats', bodyLoad: true })).toBe(true)
+    expect(countsBodyweight({ name: 'Pull ups', bodyLoad: false })).toBe(false)
+    expect(countsBodyweight(undefined)).toBe(false)
   })
 
   it('editing a set keeps the body weight only while it stays a bodyweight set', async () => {

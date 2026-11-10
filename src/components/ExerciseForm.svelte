@@ -5,21 +5,26 @@
   import { MUSCLES, MIN_SETS } from '../lib/seed.js'
   import { settings } from '../lib/settings.js'
   import { nameOf } from '../lib/names.js'
+  import { fullBodyByName } from '../lib/summary.js'
 
   /** `exercise` null creates a new one. */
   let { exercise = null, onsave, oncancel, ondelete = null } = $props()
   // the form edits a copy; nothing is written until Save
   let f = $state(untrack(() => ({ name: '', type: 'reps', sets: MIN_SETS, reps: 10, seconds: 30, desc: '', link: '', ...exercise,
-    kg: exercise?.kg ?? '', lifts: exercise?.lifts ?? '', perSide: !!exercise?.perSide, muscles: [...(exercise?.muscles ?? [])], nameEs: exercise?.names?.es ?? '' })))
+    kg: exercise?.kg ?? '', lifts: exercise?.lifts ?? '', bodyLoad: typeof exercise?.bodyLoad === 'boolean' ? exercise.bodyLoad : null, perSide: !!exercise?.perSide, muscles: [...(exercise?.muscles ?? [])], nameEs: exercise?.names?.es ?? '' })))
   const inGroups = $derived(exercise ? ($groups ?? []).filter(g => g.exerciseIds.includes(exercise.id)).map(g => nameOf(g, $settings.lang)) : [])
 
+  // body weight in the kg totals: what the name says (pull-ups, dips) until the switch is touched
+  const byName = $derived(fullBodyByName(f.name) || fullBodyByName(f.nameEs))
   const toggle = m => (f.muscles = f.muscles.includes(m) ? f.muscles.filter(x => x !== m) : [...f.muscles, m])
 
   const submit = e => {
     e.preventDefault()
     if (!f.name.trim()) return
     const { nameEs, ...rest } = f
-    onsave({ ...rest, names: { ...exercise?.names, es: nameEs.trim() }, kg: f.kg === '' ? null : f.kg, lifts: f.lifts === '' ? null : f.lifts, reps: f.type === 'reps' ? f.reps : null, seconds: f.type === 'time' ? f.seconds : null })
+    // the body-weight switch is stored only when it differs from what the name says
+    const bodyLoad = f.bodyLoad == null || f.bodyLoad === byName ? null : f.bodyLoad
+    onsave({ ...rest, bodyLoad, names: { ...exercise?.names, es: nameEs.trim() }, kg: f.kg === '' ? null : f.kg, lifts: f.lifts === '' ? null : f.lifts, reps: f.type === 'reps' ? f.reps : null, seconds: f.type === 'time' ? f.seconds : null })
   }
 </script>
 
@@ -43,6 +48,8 @@
   {#if f.type === 'reps'}
     <label>{$t('lifts')}<input type="number" inputmode="numeric" min="1" step="1" bind:value={f.lifts} placeholder="1" /></label>
     <div class="muted small">{$t('liftsHint')}</div>
+    <label class="check"><input type="checkbox" checked={f.bodyLoad ?? byName} onchange={e => (f.bodyLoad = e.currentTarget.checked)} /> {$t('bodyLoad')}</label>
+    <div class="muted small">{$t('bodyLoadHint')}</div>
   {/if}
   <div class="stack tight">
     <span class="muted small">{$t('muscles')}</span>

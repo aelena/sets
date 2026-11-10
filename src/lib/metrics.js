@@ -1,10 +1,10 @@
-import { loadOf, setVolume } from './summary.js'
+import { setVolume, countsBodyweight } from './summary.js'
 
 /** Which daily figures make sense for an exercise, best first. */
 export const metricsFor = (exercise, sets) => {
   if (exercise?.type === 'time') return ['seconds', 'sets']
   if (sets.some(s => s.kg != null)) return ['volume', 'maxKg', 'reps', 'sets']
-  return sets.some(s => s.bw != null) ? ['volume', 'reps', 'sets'] : ['reps', 'sets']
+  return sets.some(s => s.bw != null) && countsBodyweight(exercise) ? ['volume', 'reps', 'sets'] : ['reps', 'sets']
 }
 
 /** One point per day the exercise was done. Volume counts body weight and lifts per rep; max kg is weight added only. */

@@ -4,6 +4,11 @@
  */
 export const CHANGELOG = [
   {
+    version: '0.19.1',
+    en: ['Fix: your body weight now counts in the kg totals only for moves that lift the whole body (pull-ups, chin-ups, dips). Push-ups, crunches and the like no longer add it, past sessions included.', 'Edit → exercise → "Counts my body weight" to change it for any exercise.'],
+    es: ['Arreglo: tu peso corporal cuenta en los totales de kg solo en los movimientos que levantan el cuerpo entero (dominadas, fondos). Las flexiones, los abdominales y similares ya no lo suman, también en sesiones pasadas.', 'Editar → ejercicio → "Cuenta mi peso corporal" para cambiarlo en cualquier ejercicio.'],
+  },
+  {
     version: '0.19.0',
     en: ['Interval routines as JSON files: import them (one, several, or a whole library), edit, duplicate and export them. A free field for the link to the post or video it comes from, and notes.', 'Steps by reps ("50 crunches"): no countdown, tap Done to go on. Rests anywhere in the routine, and exercise names in English or Spanish.', 'A congratulations screen when you finish a routine.'],
     es: ['Rutinas de intervalos en archivos JSON: impórtalas (una, varias o una biblioteca entera), edítalas, duplícalas y expórtalas. Un campo libre para el enlace al post o vídeo de donde sale, y notas.', 'Pasos por repeticiones ("50 crunches"): sin cuenta atrás, toca Hecho para seguir. Descansos en cualquier punto de la rutina, y nombres de ejercicios en inglés o español.', 'Una pantalla de enhorabuena al terminar una rutina.'],

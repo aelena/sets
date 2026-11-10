@@ -19,8 +19,21 @@ export function trainingTime(session, activityLogs = []) {
 export const setLabel = s =>
   `${s.seconds != null ? `${s.seconds}s` : s.reps}${s.kg != null ? ` @${s.kg}kg` : ''}`
 
-/** The weight a set moved: its kg, or the body weight stamped on a bodyweight set (`bw`). */
-export const loadOf = s => s.kg ?? s.bw ?? null
+// the whole body hangs or is held up by the arms: pull-ups, chin-ups and dips, not bench dips
+const FULL_BODY = /\b(pull|chin)[\s-]?ups?\b|\bdominadas?\b|\bdips\b|\bfondos\b/i
+const PARTIAL = /\bbench\b|\bbanco\b/i
+/** True when the exercise's name says the whole body is lifted (pull-ups, chin-ups, dips). */
+export const fullBodyByName = name => FULL_BODY.test(name ?? '') && !PARTIAL.test(name ?? '')
+/**
+ * Whether a bodyweight set of this exercise counts the body weight in the kg totals: only where the
+ * whole body is lifted against gravity (pull-ups, chin-ups, dips). Push-ups, crunches, squats and the
+ * like move part of it, so they count no kg. The exercise's own `bodyLoad` (set in its form) wins.
+ */
+export const countsBodyweight = exercise => (typeof exercise?.bodyLoad === 'boolean' ? exercise.bodyLoad
+  : !!exercise && [exercise.name, exercise.names?.es].some(fullBodyByName))
+
+/** The weight a set moved: its kg, or the body weight stamped on a bodyweight set (`bw`) when the exercise lifts the whole body. */
+export const loadOf = (s, exercise) => s.kg ?? (s.bw != null && countsBodyweight(exercise) ? s.bw : null)
 
 /**
  * How many times one rep lifts the weight: stamped on the set when logged (`lifts`), else the
@@ -29,7 +42,7 @@ export const loadOf = s => s.kg ?? s.bw ?? null
 export const liftsOf = (s, exercise) => s.lifts ?? exercise?.lifts ?? 1
 
 /** One set's kg: load × reps × lifts per rep; 0 for timed sets or when no load is known. */
-export const setVolume = (s, exercise) => (loadOf(s) != null && s.reps != null ? loadOf(s) * s.reps * liftsOf(s, exercise) : 0)
+export const setVolume = (s, exercise) => (loadOf(s, exercise) != null && s.reps != null ? loadOf(s, exercise) * s.reps * liftsOf(s, exercise) : 0)
 
 /** kg over the sets; `exercisesById` supplies the lifts per rep for sets logged before it was stamped. */
 export const volume = (sets, exercisesById = {}) => sets.reduce((a, s) => a + setVolume(s, exercisesById[s.exerciseId]), 0)

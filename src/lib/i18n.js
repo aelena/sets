@@ -100,10 +100,11 @@ const en = {
   shareText: 'Sets: log your gym and home training on your phone. Free, no App Store.',
   shareLink: 'Share link', shareQr: 'Share QR image', copyLink: 'Copy link',
   addToSession: "Add to today's session", addToThisSession: 'Add the day\'s loose items to this session',
-  bodyKg: 'Body weight (kg)', bodyKgHint: 'Bodyweight sets (pull-ups, push-ups…) then count reps × body weight in the kg totals.',
+  bodyKg: 'Body weight (kg)', bodyKgHint: 'Pull-ups, chin-ups and dips without added weight then count reps × body weight in the kg totals. Push-ups, crunches and other exercises that move part of the body do not.',
   partner: 'Partner', me: 'Me', partnerMode: 'Train with a partner', partnerName: "Partner's name", partnerKg: "Partner's body weight (kg)",
   partnerHint: 'Each set is logged for one of you: pick who on the Train screen. Session time and rests are shared. The recap makes one image each.',
   whoLogs: 'Who is logging', shareBoth: 'Share both images', forWho: 'for {name}',
+  bodyLoad: 'Counts my body weight', bodyLoadHint: 'Without added weight, each rep counts your body weight in the kg totals. For moves that lift the whole body: pull-ups, chin-ups, dips.',
   lifts: 'Lifts per rep', liftsShort: '×{n} lifts', liftsHint: 'For compound moves: how many times one rep lifts the weight (a 3-phase curl: 3, a superseries: its moves). The kg totals count it. Empty = 1.',
 }
 
@@ -206,10 +207,11 @@ const es = {
   shareText: 'Sets: apunta tu entreno de gimnasio y de casa en el móvil. Gratis, sin App Store.',
   shareLink: 'Compartir enlace', shareQr: 'Compartir imagen QR', copyLink: 'Copiar enlace',
   addToSession: 'Añadir a la sesión de hoy', addToThisSession: 'Añadir lo suelto del día a esta sesión',
-  bodyKg: 'Peso corporal (kg)', bodyKgHint: 'Las series a peso corporal (dominadas, flexiones…) cuentan reps × peso corporal en los totales de kg.',
+  bodyKg: 'Peso corporal (kg)', bodyKgHint: 'Las dominadas y los fondos sin lastre cuentan reps × peso corporal en los totales de kg. Las flexiones, los abdominales y otros ejercicios que mueven solo parte del cuerpo, no.',
   partner: 'Pareja', me: 'Yo', partnerMode: 'Entrenar en pareja', partnerName: 'Nombre de tu pareja', partnerKg: 'Peso corporal de tu pareja (kg)',
   partnerHint: 'Cada serie se anota para uno de los dos: elige quién en Entrenar. El tiempo de sesión y los descansos son comunes. El resumen en imagen hace una por persona.',
   whoLogs: 'Quién anota', shareBoth: 'Compartir las dos imágenes', forWho: 'para {name}',
+  bodyLoad: 'Cuenta mi peso corporal', bodyLoadHint: 'Sin lastre, cada rep cuenta tu peso corporal en los totales de kg. Para movimientos que levantan el cuerpo entero: dominadas, fondos.',
   lifts: 'Levantamientos por rep', liftsShort: '×{n} lev.', liftsHint: 'Para movimientos compuestos: cuántas veces levanta el peso una repetición (un curl en 3 fases: 3, una superserie: sus movimientos). Cuenta en los totales de kg. Vacío = 1.',
 }
 

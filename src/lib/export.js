@@ -1,6 +1,6 @@
 import { hhmm, dateKey } from './time.js'
 import { paceOf, formatPace } from './activity.js'
-import { trainingTime, liftsOf, setVolume } from './summary.js'
+import { trainingTime, liftsOf, setVolume, loadOf } from './summary.js'
 
 /** One row per set, flat, ready for Excel. Set number counts within (day, exercise). */
 export function setRows(sets, { exercises, groups, sessions }) {
@@ -23,7 +23,7 @@ export function setRows(sets, { exercises, groups, sessions }) {
       kg: s.kg ?? null,
       body_kg: s.bw ?? null,
       lifts: liftsOf(s, ex[s.exerciseId]),
-      volume_kg: s.reps != null && (s.kg ?? s.bw) != null ? setVolume(s, ex[s.exerciseId]) : null,
+      volume_kg: s.reps != null && loadOf(s, ex[s.exerciseId]) != null ? setVolume(s, ex[s.exerciseId]) : null,
       session: se[s.sessionId] ? `${dateKey(se[s.sessionId].start)} ${hhmm(se[s.sessionId].start)}` : '',
       exercise_id: s.exerciseId,
     }

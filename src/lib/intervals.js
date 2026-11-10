@@ -24,6 +24,10 @@ export function unitOf(word) {
   return null
 }
 
+const REPS = ['rep', 'reps', 'repes', 'repeats', 'repetitions', 'repeticion', 'repetición', 'repeticiones']
+/** True for "reps", "repeticiones" and the like: the number before it is a count, not a duration. */
+export const isReps = word => REPS.includes(String(word ?? '').toLowerCase().replace(/[.,]$/, ''))
+
 const REST = /^(rest|descanso|pausa|break|recover(y)?|recuperaci[oó]n)$/i
 const tidy = s => s.replace(/\b(and so on|etc\.?|y as[ií] sucesivamente)\b/gi, '').replace(/^[\s,;:\-–—|.·]+|[\s,;:\-–—|.·]+$/g, '').replace(/\s+/g, ' ').trim()
 
@@ -31,6 +35,7 @@ const tidy = s => s.replace(/\b(and so on|etc\.?|y as[ií] sucesivamente)\b/gi, 
  * Steps from free text: each number is a duration (seconds unless a unit says minutes), and the
  * words next to it are the exercise. Names may come after the duration ("30 s climbers") or
  * before it ("climbers 30"), whichever the text uses. "rest"/"descanso" steps are rests.
+ * "50 reps crunch" is a step done by count: the runner waits for a tap instead of a countdown.
  * "3 rounds" / "x3" / "3 vueltas" anywhere sets the rounds.
  */
 export function parseSteps(text) {
@@ -39,8 +44,10 @@ export function parseSteps(text) {
   src = src.replace(/(?:\b(\d+)\s*(?:rounds?|rondas?|vueltas?|veces)\b|\bx\s*(\d+)\b|\b(\d+)\s*x\b(?!\s*\d))/gi, (_, a, b, c) => { rounds = +(a ?? b ?? c); return ' ' })
   const tokens = [...src.matchAll(/(\d+(?:[.,]\d+)?)(?:\s*(["']{1,2}|[a-záéíóúñ]+\.?))?/gi)]
   const nums = tokens.map(m => {
+    const n = +m[1].replace(',', '.')
+    if (isReps(m[2])) return { start: m.index, end: m.index + m[0].length, reps: Math.round(n) }
     const unit = unitOf(m[2])
-    return { start: m.index, end: m.index + (unit ? m[0].length : m[1].length), seconds: Math.round(+m[1].replace(',', '.') * (unit ?? 1)) }
+    return { start: m.index, end: m.index + (unit ? m[0].length : m[1].length), seconds: Math.round(n * (unit ?? 1)) }
   })
   if (!nums.length) return { steps: [], rounds }
   const gaps = nums.map((n, i) => tidy(src.slice(n.end, nums[i + 1]?.start ?? src.length)))
@@ -49,12 +56,33 @@ export function parseSteps(text) {
   const after = !(before[0] && !gaps.at(-1))
   const steps = nums.map((n, i) => {
     const name = after ? gaps[i] : before[i]
+    if (n.reps != null) return { name: name || '', reps: n.reps }
     return { name: name || '', seconds: n.seconds, ...(REST.test(name) ? { rest: true } : {}) }
-  }).filter(s => s.seconds > 0)
+  }).filter(s => s.seconds > 0 || s.reps > 0)
   return { steps, rounds }
 }
 
-export const stepsText = steps => steps.map(s => `${s.seconds} s ${s.name}`).join('\n')
+/** A step's name in the UI language: imported steps may carry an English `name`, a Spanish `es`, or one of them. */
+export const stepName = (s, lang) => (lang === 'es' ? s.es || s.name : s.name || s.es) || ''
+/** True for a step done by count ("50 reps"): no countdown, the person taps to go on. */
+export const byReps = s => !!s && !s.seconds && s.reps > 0
+
+/** Steps back as editable text, one per line, in the UI language. */
+export const stepsText = (steps, lang = 'en') => steps.map(s => (byReps(s) ? `${s.reps} reps ${stepName(s, lang)}`
+  : `${s.seconds} s ${s.rest ? stepName(s, lang) || (lang === 'es' ? 'descanso' : 'rest') : stepName(s, lang)}`)).join('\n')
+
+const fold = s => String(s ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+/**
+ * Steps parsed from edited text keep the other-language name of the step they were before, so an
+ * imported routine edited in Spanish still shows its English names in English.
+ */
+export function keepNames(parsed, before = []) {
+  return parsed.map(s => {
+    if (s.rest) return s
+    const was = before.find(b => !b.rest && [b.name, b.es].some(n => n && fold(n) === fold(s.name)))
+    return was ? { ...s, name: was.name || s.name, ...(was.es ? { es: was.es } : {}) } : s
+  })
+}
 
 /** Every step in run order: an optional get-ready, the steps × rounds, a rest between rounds. */
 export function schedule({ steps, rounds = 1, restBetween = 0, prep = 5 }) {
@@ -67,28 +95,30 @@ export function schedule({ steps, rounds = 1, restBetween = 0, prep = 5 }) {
   return out
 }
 
-export const totalSeconds = plan => plan.reduce((a, s) => a + s.seconds, 0)
+export const totalSeconds = plan => plan.reduce((a, s) => a + (s.seconds || 0), 0)
 
-/** Where a run is after `ms` of running time: the step index, ms left in it, and done at the end. */
-export function at(plan, ms) {
-  let t = 0
-  for (let i = 0; i < plan.length; i++) {
-    const len = plan[i].seconds * 1000
-    if (ms < t + len) return { index: i, left: t + len - ms, done: false }
-    t += len
+/**
+ * Where a run is at running time `ms`. A run remembers the step it is on (`index`) and the running
+ * time that step began (`stepAt`); timed steps follow one another by themselves, a step by reps
+ * waits for `goTo`. Returns the step, ms left in it (null on a reps step), ms spent in it, and done.
+ */
+export function position(run, plan, ms) {
+  let index = run.index ?? 0, stepAt = run.stepAt ?? 0
+  while (index < plan.length && !byReps(plan[index]) && ms - stepAt >= plan[index].seconds * 1000) {
+    stepAt += plan[index].seconds * 1000
+    index++
   }
-  return { index: plan.length - 1, left: 0, done: true }
+  if (index >= plan.length) return { index: plan.length - 1, stepAt, left: 0, spent: 0, done: true }
+  const s = plan[index]
+  return { index, stepAt, left: byReps(s) ? null : stepAt + s.seconds * 1000 - ms, spent: ms - stepAt, done: false }
 }
 
 /** Running time of a run { start, pausedAt, pausedMs } at `now`. */
 export const runMs = (run, now = Date.now()) => (run ? (run.pausedAt ?? now) - run.start - (run.pausedMs ?? 0) : 0)
 export const pause = (run, now = Date.now()) => (run.pausedAt ? run : { ...run, pausedAt: now })
 export const resume = (run, now = Date.now()) => (run.pausedAt ? { ...run, pausedAt: null, pausedMs: (run.pausedMs ?? 0) + now - run.pausedAt } : run)
-/** Jump to the start of step `index` (skip / back). */
-export const seek = (run, plan, index, now = Date.now()) => {
-  const target = plan.slice(0, Math.max(0, index)).reduce((a, s) => a + s.seconds * 1000, 0)
-  return { ...run, start: (run.pausedAt ?? now) - (run.pausedMs ?? 0) - target }
-}
+/** Go to step `index` now (skip, or "done" on a reps step); past the last step the run is done. */
+export const goTo = (run, index, now = Date.now()) => ({ ...run, index, stepAt: runMs(run, now) })
 
 /** True while an interval run is on screen and not finished: App keeps the screen on for it. */
 export const intervalRunning = writable(false)

@@ -6,6 +6,7 @@ import { ES_EXERCISES, ES_GROUPS, ES_ACTIVITIES } from './catalog.js'
 import { dateKey, uid, slugify } from './time.js'
 import { resolve, DEFAULT_ACTIVITIES } from './activity.js'
 import { normalizePlan } from './plan.js'
+import { readRoutines } from './routines.js'
 
 export const IDLE_CLOSE_MS = 2 * 60 * 60 * 1000
 
@@ -408,6 +409,34 @@ export const createRepo = (db, clock = () => Date.now()) => {
     return row
   }
   const deleteRoutine = id => db.routines.delete(id)
+  /**
+   * Routines from a `sets/intervals` file into the library: a new name is added, a name already
+   * there (case and accents aside) replaces that routine, so a routine fixed outside the app and
+   * imported again does not end up twice.
+   */
+  async function importRoutines(json) {
+    const known = await db.exercises.toArray()
+    const incoming = readRoutines(json, known)
+    const have = await db.routines.toArray()
+    const key = s => String(s ?? '').trim().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    let added = 0, updated = 0
+    const rows = incoming.map(r => {
+      const same = have.find(h => key(h.name) === key(r.name))
+      same ? updated++ : added++
+      return { ...r, id: same?.id ?? uid(), imported: clock() }
+    })
+    await db.routines.bulkPut(rows)
+    return { added, updated, routines: rows }
+  }
+  /** A copy to make a variant from, "Core 1 (copy)". */
+  async function duplicateRoutine(id, suffix = 'copy') {
+    const r = await db.routines.get(id)
+    if (!r) return null
+    const row = { ...r, id: uid(), name: `${r.name} (${suffix})`, ...(r.names?.es ? { names: { ...r.names, es: `${r.names.es} (${suffix})` } } : {}) }
+    delete row.imported
+    await db.routines.add(row)
+    return row
+  }
   /** A finished interval run, logged as the Intervals activity with the routine's name as its note. */
   async function logIntervals({ name, seconds }) {
     const have = await db.activities.get('intervals')
@@ -541,7 +570,7 @@ export const createRepo = (db, clock = () => Date.now()) => {
     db, library, seedIfEmpty, applyPacks, logSet, updateSet, deleteSet, restoreSet, partnerSetsOf,
     activeSession, startSession, stopSession, autoCloseStale,
     activeRest, startRest, stopRest, addNote, addSessionNote, updateNote, deleteNote,
-    importPlan, activePlan, updatePlan, startPlan, stopPlan, deletePlan, loggedByDate, saveRoutine, deleteRoutine, logIntervals,
+    importPlan, activePlan, updatePlan, startPlan, stopPlan, deletePlan, loggedByDate, saveRoutine, deleteRoutine, importRoutines, duplicateRoutine, logIntervals,
     saveExercise, deleteExercise, saveGroup, deleteGroup, moveGroup,
     importConfig, configFile, backup, restore, exportData,
     setRecapTitle, refreshSummaries, sessionExport, pendingAdHoc, completeAdHoc, timedSessionOn, looseOnDayOf, bundleLoose, ensureActivity, logActivity, importGpx, updateActivityLog, deleteActivityLog, restoreActivityLog, renameActivity, deleteActivity,

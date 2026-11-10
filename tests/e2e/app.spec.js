@@ -907,6 +907,43 @@ test('an interval routine: written as text, run with the current and next step, 
   await expect(page.getByRole('button', { name: '3 min', exact: true })).toBeVisible()
 })
 
+test('interval routines from JSON: a small library, steps by reps wait for "Done", congratulations at the end', async ({ page }) => {
+  const t0 = new Date(2026, 10, 10, 18, 0).getTime()
+  await page.clock.setFixedTime(t0)
+  await page.reload()
+  await page.getByRole('tab', { name: 'Cardio & more' }).click()
+  // hand-written, trailing comma included
+  const file = `{ "format": "sets/intervals", "version": 1, "name": "Core 1", "link": "https://example.com/p/abc/", "notes": "Keep your form",
+    "prep": 5, "rounds": 1, "restBetween": 0,
+    "steps": [ { "exercise": "Mountain Climbers", "es": "Escaladores", "seconds": 30 }, { "rest": "10" }, { "exercise": "Crunch Abdomen", "repeats": 50 }, ] }`
+  await page.getByLabel('Import routines (JSON)…').setInputFiles({ name: 'core.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+  await expect(page.getByText('Routines: 1 added, 0 updated')).toBeVisible()
+  await page.getByLabel('Import routines (JSON)…').setInputFiles({ name: 'core2.json', mimeType: 'application/json', buffer: Buffer.from(file.replace('"Core 1"', '"Core 2"')) })
+  await expect(page.getByRole('button', { name: 'Run: Core 1' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Run: Core 2' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Link (post, video…): Core 1' })).toHaveAttribute('href', 'https://example.com/p/abc/')
+  await expect(page.locator('.routine', { hasText: 'Core 1' })).toContainText('3 steps · 0:40 timed + 1 by reps')
+
+  // editing shows the steps as text and keeps them as imported
+  await page.locator('.routine', { hasText: 'Core 1' }).click()
+  await expect(page.getByLabel('Steps')).toHaveValue('30 s Mountain Climbers\n10 s rest\n50 reps Crunch Abdomen')
+  await expect(page.getByTestId('routine-steps').locator('li')).toHaveText(['30 s Mountain Climbers', '10 s Rest', '50 reps Crunch Abdomen'])
+  await page.getByRole('button', { name: 'Run', exact: true }).click()
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await page.clock.setFixedTime(t0 + 5_000 + 40_500)
+  await expect(page.getByTestId('interval-name')).toHaveText('Crunch Abdomen')
+  await expect(page.getByTestId('interval-time')).toHaveText('50')
+  await page.clock.setFixedTime(t0 + 5_000 + 100_000)
+  await expect(page.getByTestId('interval-name')).toHaveText('Crunch Abdomen') // no countdown: it waits
+  await expect(page.getByTestId('interval-spent')).toHaveText('1:00')
+  await page.getByRole('button', { name: 'Done, finish' }).click()
+  await expect(page.getByText('Congratulations!')).toBeVisible()
+  await expect(page.getByTestId('interval-total')).toHaveText('1:40')
+  await page.getByRole('button', { name: 'Log it' }).click()
+  await expect(page.getByRole('button', { name: 'Log activity: Intervals' })).toBeVisible()
+})
+
 test('"How did it go?" after stopping a session: kept as a note of the session, or skipped', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByLabel('Ask "How did it go?" after a session').check()

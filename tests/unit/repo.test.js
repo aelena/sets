@@ -568,6 +568,20 @@ describe('plans, routines and the after-session note', () => {
     expect(await repo.db.routines.count()).toBe(0)
   })
 
+  it('imports routines into a library: new names added, the same name replaced, copies to vary', async () => {
+    const one = { format: 'sets/intervals', name: 'Core 1', steps: [{ exercise: 'Plank', seconds: 30 }, { exercise: 'Crunch', repeats: 50 }] }
+    expect(await repo.importRoutines(one)).toMatchObject({ added: 1, updated: 0 })
+    expect(await repo.importRoutines([{ ...one, name: 'core 1', rounds: 4 }, { ...one, name: 'Core 2' }])).toMatchObject({ added: 1, updated: 1 })
+    const all = await repo.db.routines.toArray()
+    expect(all.map(r => r.name).sort()).toEqual(['Core 2', 'core 1'])
+    expect(all.find(r => r.name === 'core 1')).toMatchObject({ rounds: 4, steps: [{ name: 'Plank', seconds: 30 }, { name: 'Crunch', reps: 50 }] })
+    const copy = await repo.duplicateRoutine(all[0].id, 'copia')
+    expect(copy.name).toBe(`${all[0].name} (copia)`)
+    expect(await repo.db.routines.count()).toBe(3)
+    await expect(repo.importRoutines({ format: 'sets/plan' })).rejects.toThrow('routineFormat')
+    for (const r of await repo.db.routines.toArray()) await repo.deleteRoutine(r.id)
+  })
+
   it('keeps "how did it go" as a note of the session, on its day', async () => {
     const s = await repo.startSession()
     await repo.logSet({ exerciseId: 'halos', reps: 12, kg: 16 })

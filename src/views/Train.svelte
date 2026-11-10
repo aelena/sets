@@ -3,7 +3,9 @@
   import { liveQuery } from 'dexie'
   import { db, repo, groups, exercises, activities, activityLogs, activeSession, setCount, now, shownSummary, notify, activePlan, routines, askAbout } from '../lib/store.js'
   import { planDay, nudges as planNudges, low, targetLabel, addDays } from '../lib/plan.js'
-  import { schedule, totalSeconds } from '../lib/intervals.js'
+  import { schedule, totalSeconds, byReps } from '../lib/intervals.js'
+  import { parseLoose, exportRoutines, routineTemplate } from '../lib/routines.js'
+  import { deliver, jsonBlob } from '../lib/export.js'
   import RoutineSheet from '../components/RoutineSheet.svelte'
   import IntervalRun from '../components/IntervalRun.svelte'
   import { lastBatch, personalBests, isOpen } from '../lib/history.js'
@@ -114,6 +116,25 @@
   let running = $state(null) // routine on the timer
   const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   const routineTotal = r => totalSeconds(schedule({ steps: r.steps, rounds: r.rounds, restBetween: r.restBetween, prep: 0 }))
+  const routineLine = r => {
+    const n = r.steps.length * Math.max(1, r.rounds), reps = r.steps.filter(byReps).length * Math.max(1, r.rounds)
+    return reps ? $t('routineTotalReps', { n, t: mmss(routineTotal(r)), r: reps }) : $t('routineTotal', { n, t: mmss(routineTotal(r)) })
+  }
+  const isUrl = v => /^https?:\/\/\S+$/i.test(v?.trim() ?? '')
+  async function chooseRoutines(e) {
+    const file = e.currentTarget.files[0]
+    e.currentTarget.value = ''
+    if (!file) return
+    try {
+      const { added, updated } = await repo.importRoutines(parseLoose(await file.text()))
+      notify($t('routinesImported', { a: added, u: updated }), null, 5000)
+    } catch (err) {
+      const key = err instanceof SyntaxError ? 'routineNotJson' : err.message
+      notify($t(key) !== key ? $t(key) : err.message, null, 6000)
+    }
+  }
+  const exportAllRoutines = () => deliver(jsonBlob(exportRoutines($routines ?? [])), 'sets-intervals.json')
+  const routineTemplateFile = () => deliver(jsonBlob(routineTemplate($exercises ?? [])), 'sets-intervals-template.json')
   // every set the person ever logged for the listed exercises: last time, personal bests
   let history = $state([])
   $effect(() => {
@@ -320,14 +341,18 @@
         <li class="activity">
           <div class="row">
             <button class="ghost grow name routine" onclick={() => (editing = { routine: r })}>
-              <span class="aname">{r.name}</span>
-              <span class="muted small">{$t('routineTotal', { n: r.steps.length * Math.max(1, r.rounds), t: mmss(routineTotal(r)) })}</span>
+              <span class="aname">{nameOf(r, $settings.lang)}</span>
+              <span class="muted small">{routineLine(r)}</span>
             </button>
-            <button class="icon primary" aria-label="{$t('run')}: {r.name}" onclick={() => (running = r)}><Icon name="play" /></button>
+            {#if isUrl(r.link)}<a class="icon ghost linkout" href={r.link.trim()} target="_blank" rel="noopener noreferrer" aria-label="{$t('routineLink')}: {nameOf(r, $settings.lang)}">🔗</a>{/if}
+            <button class="icon primary" aria-label="{$t('run')}: {nameOf(r, $settings.lang)}" onclick={() => (running = r)}><Icon name="play" /></button>
           </div>
         </li>
       {/each}
       <li class="activity"><button class="ghost other" onclick={() => (editing = {})}>{$t('newRoutine')}</button></li>
+      <li class="activity"><label class="ghost other file">{$t('importRoutines')}<input type="file" accept="application/json,.json" onchange={chooseRoutines} /></label></li>
+      {#if $routines?.length}<li class="activity"><button class="ghost other" onclick={exportAllRoutines}>{$t('exportRoutines')}</button></li>{/if}
+      <li class="activity"><button class="ghost other" onclick={routineTemplateFile}>{$t('routineTemplate')}</button></li>
     </ul>
   {/if}
 </main>
@@ -364,6 +389,7 @@
   .nudge .missed { color: var(--danger); }
   .nudge .dismiss { align-self: flex-end; min-height: 32px; color: var(--muted); }
   .plan-tab { color: var(--accent); font-weight: 700; }
+  .linkout { display: grid; place-items: center; text-decoration: none; }
   .routine { display: grid; gap: 2px; text-align: left; padding-left: 0; }
   .ticking { color: var(--flame); border-color: var(--flame); }
   .loose { padding: 6px 6px 6px 12px; margin-bottom: 12px; border-color: var(--accent); flex-wrap: wrap; }

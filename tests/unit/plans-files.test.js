@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { createDb } from '../../src/lib/db.js'
 import { createRepo } from '../../src/lib/repo.js'
 import { normalizePlan } from '../../src/lib/plan.js'
-import { builtInTemplate } from '../../scripts/plan-template.mjs'
+import { builtInTemplate, builtInRoutineTemplate } from '../../scripts/plan-template.mjs'
 
 const read = p => JSON.parse(readFileSync(p, 'utf8'))
 let n = 0
@@ -18,6 +18,10 @@ const fresh = async (now = new Date(2026, 10, 5, 10).getTime()) => {
 describe('plan files in the repository', () => {
   it('plans/plan-template.json is the built-in library\'s template (npm run plan-template when it fails)', async () => {
     expect(read('plans/plan-template.json')).toEqual(await builtInTemplate())
+  })
+
+  it('plans/intervals-template.json is the built-in library\'s routine template (npm run plan-template when it fails)', async () => {
+    expect(read('plans/intervals-template.json')).toEqual(await builtInRoutineTemplate())
   })
 
   it('every example reads as a plan against a fresh install, without a start date', async () => {

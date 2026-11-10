@@ -80,6 +80,10 @@ In **Cardio & more → Intervals**, **New interval routine…** takes the routin
 
 **Run** opens a full-screen timer: a 5-second get-ready, then the current exercise and its countdown big, the next one below, step and round counters. The last 5 seconds flash, three short beeps count down and a long one marks each change. Pause, skip, finish. The screen stays on while it runs, whatever the keep-awake setting. At the end **Log it** records the time as the **Intervals** activity with the routine's name as its note.
 
+Steps can also go by count: `50 reps crunch` (or `"repeats": 50` in a file) shows the number big and the time spent counting up, and waits for **Done, next**. A completed routine ends on a congratulations screen.
+
+Routines are also JSON files (`sets/intervals`, see [plans/README.md](plans/README.md#interval-routines)): **Import routines (JSON)…** adds them to the library on the phone (the same name replaces), each routine can be duplicated and exported, **Export all routines** gives the whole library in one file, and **Download routine template…** gives a blank one for an AI assistant. A free **link** field keeps the post or video the routine comes from.
+
 ## Plans
 
 A **plan** is a weekly routine run for a set number of days from a start date: a "30-day challenge". It sits in its own **Plan** tab, beside the regular training, and timed sessions go on as usual while it runs.

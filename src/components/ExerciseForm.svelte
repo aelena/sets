@@ -45,6 +45,7 @@
     <label class="grow">{$t('weight')}<input type="number" inputmode="decimal" min="0" step="0.5" bind:value={f.kg} placeholder="—" /></label>
   </div>
   <label class="check"><input type="checkbox" bind:checked={f.perSide} /> {$t('perSide')}</label>
+  {#if f.perSide && f.type === 'reps'}<div class="muted small">{$t('perSideHint')}</div>{/if}
   {#if f.type === 'reps'}
     <label>{$t('lifts')}<input type="number" inputmode="numeric" min="1" step="1" bind:value={f.lifts} placeholder="1" /></label>
     <div class="muted small">{$t('liftsHint')}</div>

@@ -4,6 +4,11 @@
  */
 export const CHANGELOG = [
   {
+    version: '0.19.2',
+    en: ['Fix: exercises marked "per side" now count both sides in the kg totals. Log the reps of one side: 10 reps of 10 kg are 200 kg. Past sessions are recounted too.'],
+    es: ['Arreglo: los ejercicios marcados "por lado" cuentan ahora los dos lados en los totales de kg. Anota las reps de un lado: 10 reps de 10 kg son 200 kg. Las sesiones pasadas también se recalculan.'],
+  },
+  {
     version: '0.19.1',
     en: ['Fix: your body weight now counts in the kg totals only for moves that lift the whole body (pull-ups, chin-ups, dips). Push-ups, crunches and the like no longer add it, past sessions included.', 'Edit → exercise → "Counts my body weight" to change it for any exercise.'],
     es: ['Arreglo: tu peso corporal cuenta en los totales de kg solo en los movimientos que levantan el cuerpo entero (dominadas, fondos). Las flexiones, los abdominales y similares ya no lo suman, también en sesiones pasadas.', 'Editar → ejercicio → "Cuenta mi peso corporal" para cambiarlo en cualquier ejercicio.'],

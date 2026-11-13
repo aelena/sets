@@ -41,8 +41,11 @@ export const loadOf = (s, exercise) => s.kg ?? (s.bw != null && countsBodyweight
  */
 export const liftsOf = (s, exercise) => s.lifts ?? exercise?.lifts ?? 1
 
-/** One set's kg: load × reps × lifts per rep; 0 for timed sets or when no load is known. */
-export const setVolume = (s, exercise) => (loadOf(s, exercise) != null && s.reps != null ? loadOf(s, exercise) * s.reps * liftsOf(s, exercise) : 0)
+/** A "per side" exercise is logged as the reps of one side: both sides lifted the load, so its kg count twice. */
+export const sidesOf = exercise => (exercise?.perSide ? 2 : 1)
+
+/** One set's kg: load × reps × lifts per rep × sides; 0 for timed sets or when no load is known. */
+export const setVolume = (s, exercise) => (loadOf(s, exercise) != null && s.reps != null ? loadOf(s, exercise) * s.reps * liftsOf(s, exercise) * sidesOf(exercise) : 0)
 
 /** kg over the sets; `exercisesById` supplies the lifts per rep for sets logged before it was stamped. */
 export const volume = (sets, exercisesById = {}) => sets.reduce((a, s) => a + setVolume(s, exercisesById[s.exerciseId]), 0)

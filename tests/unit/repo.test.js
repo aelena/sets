@@ -409,6 +409,17 @@ describe('body weight on bodyweight sets', async () => {
     expect(d.volume).toBe(800)
   })
 
+  it('a "per side" exercise counts its kg twice: 10 reps of 10 kg per side are 200 kg, past sets included', async () => {
+    const { volume, setVolume } = await import('../../src/lib/summary.js')
+    const row = { id: 'one-arm-row', name: 'One-arm Dumbbell Row', perSide: true }
+    const s = { exerciseId: 'one-arm-row', reps: 10, kg: 10 }
+    expect(setVolume(s, row)).toBe(200)
+    expect(setVolume(s, { ...row, perSide: false })).toBe(100)
+    expect(setVolume({ ...s, lifts: 3 }, row)).toBe(600) // with lifts per rep too
+    expect(setVolume({ exerciseId: 'side-plank', seconds: 30 }, { perSide: true })).toBe(0) // timed: no kg
+    expect(volume([s, { exerciseId: 'halos', reps: 10, kg: 16 }], { 'one-arm-row': row, halos: { id: 'halos', name: 'Halos' } })).toBe(360)
+  })
+
   it('which exercises count the body weight: pull-ups, chin-ups and dips by name, or its own switch', () => {
     const yes = ['Pull ups', 'Chin ups', 'Burpee Pull ups', 'Dips', 'Chest Dips', 'Dominadas', 'Dominadas supinas', 'Fondos', 'Pull-up negativas']
     const no = ['Push ups', 'Crunches', 'Bench Dips', 'Fondos en banco', 'Air Squats', 'Plank', 'Inverted Row', 'Hanging Leg Raise', 'Lat Pulldown']

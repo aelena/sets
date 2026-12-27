@@ -177,6 +177,40 @@ test('summary offers a backup and a shareable recap image', async ({ page }) => 
   expect(shot.suggestedFilename()).toMatch(/^sets-recap-\d{4}-\d\d-\d\d\.jpg$/)
 })
 
+test('recap of a long session: the list goes on in a second image, both shared; sparse stays one', async ({ page }) => {
+  await page.evaluate(async () => {
+    const db = await new Promise((ok, fail) => { const r = indexedDB.open('exercise-tracker'); r.onsuccess = () => ok(r.result); r.onerror = fail })
+    const all = await new Promise(ok => { const r = db.transaction('exercises').objectStore('exercises').getAll(); r.onsuccess = () => ok(r.result) })
+    const start = new Date(new Date().setHours(0, 5, 0, 0)).getTime(), d = new Date()
+    const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-')
+    const tx = db.transaction(['sets', 'sessions'], 'readwrite')
+    all.slice(0, 24).forEach((e, i) => tx.objectStore('sets').add({ ts: start + i, date, exerciseId: e.id, groupId: null, sessionId: 'long', reps: 10, seconds: null, kg: 20 }))
+    tx.objectStore('sessions').put({ id: 'long', start, end: start + 3_600_000, auto: false, summary: 'long one', stats: { rests: 0, restMs: 0 } })
+    await new Promise(ok => (tx.oncomplete = ok))
+    db.close()
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Progress' }).click()
+  await page.getByRole('button', { name: 'History' }).click()
+  await page.getByText(/^Session 00:05/).click()
+  await page.getByRole('button', { name: 'Share image' }).click()
+  await page.getByRole('button', { name: 'Full', exact: true }).click()
+  const img = page.getByTestId('recap-preview')
+  await expect(page.getByTestId('recap-page')).toHaveText('Image 1 of 2', { timeout: 15_000 })
+  const first = await img.getAttribute('src')
+  await page.getByRole('button', { name: 'Next image' }).click()
+  await expect(page.getByTestId('recap-page')).toHaveText('Image 2 of 2')
+  await expect(img).not.toHaveAttribute('src', first)
+  const names = []
+  page.on('download', d => names.push(d.suggestedFilename().replace(/\d{4}-\d\d-\d\d/, 'D')))
+  await page.getByRole('button', { name: 'Share the 2 images' }).click()
+  await expect.poll(() => names.length, { timeout: 15_000 }).toBe(2)
+  expect(names.sort()).toEqual(['sets-recap-D-1.jpg', 'sets-recap-D-2.jpg'])
+  await page.getByRole('button', { name: 'Sparse', exact: true }).click()
+  await expect(page.getByTestId('recap-page')).toHaveCount(0, { timeout: 15_000 }) // Chromium's toBlob can wait up to 7 s for an idle moment
+  await expect(img).toBeVisible()
+})
+
 test('log running from duration and pace, an other activity, both in the summary', async ({ page }) => {
   await page.getByRole('button', { name: 'Start session' }).click()
   await page.getByRole('tab', { name: 'Cardio & more' }).click()
@@ -741,7 +775,7 @@ test('training with a partner: sets are counted apart, the summary has their blo
   expect(hers.suggestedFilename()).toMatch(/^sets-recap-\d{4}-\d\d-\d\d-ana\.jpg$/)
   const names = []
   page.on('download', d => names.push(d.suggestedFilename()))
-  await page.getByRole('button', { name: 'Share both images' }).click()
+  await page.getByRole('button', { name: 'Share both recaps' }).click()
   await expect.poll(() => names.length, { timeout: 15_000 }).toBe(2)
   expect(names.map(n => n.replace(/\d{4}-\d\d-\d\d/, 'D')).sort()).toEqual(['sets-recap-D-ana.jpg', 'sets-recap-D.jpg'])
 })

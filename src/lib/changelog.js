@@ -4,6 +4,11 @@
  */
 export const CHANGELOG = [
   {
+    version: '0.20.1',
+    en: ['Fix: the recap image starts right under the header, with or without a title, and nothing is cut off any more: long names and sets wrap, and a long session goes on in a second image (or more), shared together.'],
+    es: ['Arreglo: la imagen de resumen empieza justo bajo la cabecera, con título o sin él, y ya no se corta nada: los nombres y series largos pasan a otra línea, y una sesión larga sigue en una segunda imagen (o más), que se comparten juntas.'],
+  },
+  {
     version: '0.20.0',
     en: ['Over 90 more gym exercises for everybody, named and described in English and Spanish: machines, cables, landmine, calves, sumo deadlift, weighted push-ups and more. New groups: Landmine, Forearms and Functional.', 'Exercises added by hand at the gym now have proper names; your own notes, targets and history stay as they were. Repeated exercises that were never used are folded into one.'],
     es: ['Más de 90 ejercicios de gimnasio nuevos para todos, con nombre y descripción en inglés y español: máquinas, poleas, landmine, gemelos, peso muerto sumo, flexiones con peso y más. Grupos nuevos: Landmine, Antebrazos y Funcional.', 'Los ejercicios añadidos a mano en el gimnasio tienen ahora nombres correctos; tus notas, objetivos e historial siguen como estaban. Los repetidos que nunca se usaron se unen en uno.'],

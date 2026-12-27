@@ -20,7 +20,7 @@ const row = (page, name) => page.locator('li', { has: page.getByRole('button', {
 test('seeded groups show in order and switch', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Kettlebell Supergroup' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('.title').first()).toHaveText('Chest Thrusts')
-  await expect(page.locator('.title')).toHaveCount(12)
+  await expect(page.locator('.title')).toHaveCount(13)
   await page.getByRole('tab', { name: 'My Warm up Routine' }).click()
   await expect(page.locator('.title')).toHaveText(['Arm superseries', 'Disc routine', 'Push-up Touch Superseries'])
   await page.getByRole('button', { name: /Disc routine/ }).first().click()
@@ -605,9 +605,12 @@ test('stopwatch: start, lap, stop, reset; digital and analog; keeps running when
 
 test('recap title is drawn and kept with the session; Chest and the bodyweight groups sit before Kegels; version shows', async ({ page }) => {
   const tabs = page.getByRole('tab')
-  await expect(tabs.nth(-6)).toHaveText('Chest')
-  await expect(tabs.nth(-5)).toHaveText('Bodyweight')
-  await expect(tabs.nth(-4)).toHaveText('Military Calisthenics')
+  await expect(tabs.nth(-9)).toHaveText('Chest')
+  await expect(tabs.nth(-8)).toHaveText('Bodyweight')
+  await expect(tabs.nth(-7)).toHaveText('Military Calisthenics')
+  await expect(tabs.nth(-6)).toHaveText('Forearms')
+  await expect(tabs.nth(-5)).toHaveText('Functional')
+  await expect(tabs.nth(-4)).toHaveText('Landmine')
   await expect(tabs.nth(-3)).toHaveText('Kegels · Men')
 
   await page.getByRole('button', { name: 'Start session' }).click()
@@ -799,7 +802,7 @@ const PLAN = {
     mon: { rest: true, name: 'Rest' },
     tue: { name: 'Legs', items: [{ exercise: 'Leg Press', sets: 3, reps: [10, 12] }] },
     wed: { name: 'Arms', items: [{ exercise: 'Dumbbell Curl', sets: 3, reps: 12 }] },
-    thu: { name: 'Kettlebells', items: [{ exercise: 'Halos', sets: 3, reps: 12, kg: 12 }, { exercise: 'Cable Glute Kickback', es: 'Patada de glúteo', sets: 3, reps: 15, perSide: true }] },
+    thu: { name: 'Kettlebells', items: [{ exercise: 'Halos', sets: 3, reps: 12, kg: 12 }, { exercise: 'Banded Glute Kickback', es: 'Patada de glúteo', sets: 3, reps: 15, perSide: true }] },
     fri: { rest: true }, sat: { rest: true }, sun: { rest: true },
   },
 }
@@ -833,7 +836,7 @@ test("a plan: import it, train today's day from its own tab, see done and missed
   const today = page.getByTestId('plan-today')
   await expect(today).toContainText('Today · Kettlebells')
   await expect(today).toContainText(/Halos\s*3 × 12 · 12 kg/)
-  await expect(today).toContainText(/Cable Glute Kickback\s*3 × 15 · per side/)
+  await expect(today).toContainText(/Banded Glute Kickback\s*3 × 15 · per side/)
 
   // Calendar and the ChatGPT template are files
   const [ics] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Add to Calendar…' }).click()])
@@ -847,7 +850,7 @@ test("a plan: import it, train today's day from its own tab, see done and missed
   const nudge = page.getByTestId('plan-nudge')
   await expect(nudge).toContainText('Plan · day 3: Kettlebells')
   await expect(nudge).toContainText("Yesterday's plan day (Arms) was missed")
-  await expect(page.locator('.title')).toHaveText(['Halos', 'Cable Glute Kickback'])
+  await expect(page.locator('.title')).toHaveText(['Halos', 'Banded Glute Kickback'])
   await expect(row(page, 'Halos').getByTestId('count')).toHaveText('0/3')
   await expect(row(page, 'Halos')).toContainText('3 × 12 · 12 kg')
   await page.getByRole('button', { name: 'Log set: Halos', exact: true }).click()

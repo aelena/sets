@@ -19,7 +19,8 @@ export function planPack(pack, { exercises, groups }) {
   const target = targets.map(id => groups.find(g => g.id === id)).find(Boolean)
   if (pack.appendOnly && !target) return { addExercises: [], addGroups: [], append: null }
   if (target) {
-    const ids = incoming.groups.flatMap(g => g.exerciseIds).filter(id => !target.exerciseIds.includes(id))
+    // `onlyNew`: an exercise the phone already had stays in the groups the user put it in
+    const ids = incoming.groups.flatMap(g => g.exerciseIds).filter(id => !target.exerciseIds.includes(id) && !(pack.onlyNew && have.has(id)))
     return { addExercises, addGroups: [], append: { id: target.id, exerciseIds: [...target.exerciseIds, ...new Set(ids)] } }
   }
 
@@ -68,11 +69,18 @@ const norm = s => String(s ?? '').normalize('NFC').trim().toLowerCase()
 export const missingNames = (items, es) =>
   items.filter(x => !x.names?.es && es[x.name]).map(x => ({ id: x.id, names: { ...x.names, es: es[x.name] } }))
 
+const missingOnly = (e, fields = {}) => Object.fromEntries(Object.entries(fields).filter(([k]) => !e[k]))
+const spanish = (e, u) => (u.es && (!e.names?.es || norm(e.names.es) === norm(u.wasEs)) ? { names: { ...e.names, es: u.es } } : {})
+const cued = (e, u) => (u.cue && !/^EN:/im.test(e.desc ?? '') ? { desc: [u.cue, e.desc?.trim()].filter(Boolean).join('\n') } : {})
+
 /**
  * What a curation pack changes: each entry applies only while the item still has its original
  * id and name, so it is a no-op elsewhere and never overrides a later edit. A merge folds a
  * never-used duplicate into the exercise that carries history: group references move, the
  * duplicate is archived. A duplicate with any sets of its own is left alone.
+ * Besides `set`, an entry may carry `es` (used where the Spanish name is empty or still `wasEs`),
+ * `cue` (EN/ES description put above the user's own note, unless one is there already) and `gaps`
+ * (only fields the exercise does not have yet).
  */
 export function planCuration(pack, { exercises, groups, setCounts = {} }) {
   const exById = new Map(exercises.map(e => [e.id, e]))
@@ -80,19 +88,23 @@ export function planCuration(pack, { exercises, groups, setCounts = {} }) {
   // `exercises`: renames under guard; `fill`: only fields the exercise does not have yet
   const exerciseUpdates = (pack.exercises ?? [])
     .filter(u => exById.has(u.id) && norm(exById.get(u.id).name) === norm(u.from))
-    .map(u => ({ id: u.id, changes: u.set }))
+    .map(u => ({ id: u.id, changes: { ...missingOnly(exById.get(u.id), u.gaps), ...u.set, ...spanish(exById.get(u.id), u), ...cued(exById.get(u.id), u) } }))
   for (const u of pack.fill ?? []) {
     const e = exById.get(u.id)
     if (!e || norm(e.name) !== norm(u.from)) continue
-    const changes = Object.fromEntries(Object.entries(u.set).filter(([k]) => !e[k]))
+    const changes = missingOnly(e, u.set)
     if (Object.keys(changes).length) exerciseUpdates.push({ id: u.id, changes })
   }
   const groupUpdates = (pack.groups ?? [])
     .filter(u => grById.has(u.id) && norm(grById.get(u.id).name) === norm(u.from) && (!u.requires || grById.has(u.requires)))
     .map(u => ({ id: u.id, changes: u.set }))
+  const folded = new Set() // a pair may be listed both ways round: only one side folds
   const merges = (pack.merges ?? []).filter(m => {
     const from = exById.get(m.from), into = exById.get(m.into)
-    return from && into && !from.archived && norm(from.name) === norm(m.fromName) && !(setCounts[m.from] > 0)
+    const ok = from && into && !from.archived && !folded.has(m.from) && !folded.has(m.into) && norm(from.name) === norm(m.fromName) &&
+      (m.intoName === undefined || (!into.archived && norm(into.name) === norm(m.intoName))) && !(setCounts[m.from] > 0)
+    if (ok) folded.add(m.from)
+    return ok
   })
   const archive = merges.map(m => m.from)
   const regroup = groups

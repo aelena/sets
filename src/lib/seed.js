@@ -4,6 +4,7 @@ import { CURATE_3 } from './catalog3.js'
 import { REVIEW, PUSHUP_SUPERSERIES, CURATE_4 } from './catalog4.js'
 import { BURPEES, CORE_2 } from './catalog5.js'
 import { KEGELS_MEN_2, KEGELS_WOMEN_2, MILITARY, BODYWEIGHT, TRICEPS_3, CORE_3, CURATE_5, CURATE_6, CURATE_7, BACK_ROWS, BICEPS_3, SHOULDERS_3 } from './catalog6.js'
+import { CURATE_8, GYM_PACKS } from './catalog7.js'
 
 /** Every target has at least this many sets (user, 2026-11-04: "fix all of them to 4 sets by default"). */
 export const MIN_SETS = 4
@@ -280,6 +281,10 @@ export const PACKS = [
   { id: 'back-rows-1', label: 'classic', appendTo: 'nuevo-grupo', appendOnly: true, groups: [BACK_ROWS] },
   { id: 'biceps-3', label: 'classic', appendTo: 'biceps', appendOnly: true, groups: [{ name: 'Biceps', exercises: BICEPS_3 }] },
   { id: 'shoulders-3', label: 'classic', appendTo: 'shoulders', appendOnly: true, groups: [{ name: 'Shoulders', exercises: SHOULDERS_3 }] },
+  // 0.20.0: the user's gym additions named in both languages and shared with every phone; Forearms
+  // and Functional groups; the posters' missing exercises
+  CURATE_8,
+  ...GYM_PACKS,
 ]
 
 /** Muscles of every built-in exercise by name, to fill in exercises that have none (never overwriting). */

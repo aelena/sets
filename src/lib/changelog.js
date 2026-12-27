@@ -4,6 +4,11 @@
  */
 export const CHANGELOG = [
   {
+    version: '0.20.0',
+    en: ['Over 90 more gym exercises for everybody, named and described in English and Spanish: machines, cables, landmine, calves, sumo deadlift, weighted push-ups and more. New groups: Landmine, Forearms and Functional.', 'Exercises added by hand at the gym now have proper names; your own notes, targets and history stay as they were. Repeated exercises that were never used are folded into one.'],
+    es: ['Más de 90 ejercicios de gimnasio nuevos para todos, con nombre y descripción en inglés y español: máquinas, poleas, landmine, gemelos, peso muerto sumo, flexiones con peso y más. Grupos nuevos: Landmine, Antebrazos y Funcional.', 'Los ejercicios añadidos a mano en el gimnasio tienen ahora nombres correctos; tus notas, objetivos e historial siguen como estaban. Los repetidos que nunca se usaron se unen en uno.'],
+  },
+  {
     version: '0.19.2',
     en: ['Fix: exercises marked "per side" now count both sides in the kg totals. Log the reps of one side: 10 reps of 10 kg are 200 kg. Past sessions are recounted too.'],
     es: ['Arreglo: los ejercicios marcados "por lado" cuentan ahora los dos lados en los totales de kg. Anota las reps de un lado: 10 reps de 10 kg son 200 kg. Las sesiones pasadas también se recalculan.'],

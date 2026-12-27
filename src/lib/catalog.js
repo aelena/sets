@@ -13,7 +13,7 @@ export const ES_EXERCISES = {
   'Dips': 'Fondos', 'Close-grip Bench Press': 'Press de banca agarre estrecho', 'Skull Crushers': 'Press francés',
   'Tricep Pushdown': 'Extensión de tríceps en polea', 'Overhead Tricep Extension': 'Extensión de tríceps sobre la cabeza',
   'Diamond Push ups': 'Flexiones diamante',
-  'Overhead Press': 'Press militar', 'Dumbbell Shoulder Press': 'Press de hombros con mancuernas', 'Lateral Raise': 'Elevaciones laterales',
+  'Overhead Press': 'Press de hombros con barra', 'Dumbbell Shoulder Press': 'Press de hombros con mancuernas', 'Lateral Raise': 'Elevaciones laterales',
   'Front Raise': 'Elevaciones frontales', 'Rear Delt Fly': 'Pájaros (deltoides posterior)', 'Face Pull': 'Face pull (tirón a la cara)',
   'Shrugs': 'Encogimientos de hombros',
   'Back Squat': 'Sentadilla trasera', 'Romanian Deadlift': 'Peso muerto rumano', 'Leg Press': 'Prensa de piernas',

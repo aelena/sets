@@ -31,14 +31,14 @@ export const createRepo = (db, clock = () => Date.now()) => {
    * Add-only: whatever the user created, edited or removed stays as it is. Returns the ids applied now.
    */
   async function applyPacks(packs = PACKS) {
-    return db.transaction('rw', [db.exercises, db.groups, db.meta, db.sets, db.activities], async () => {
+    return db.transaction('rw', [db.exercises, db.groups, db.meta, db.sets, db.partnerSets, db.activities], async () => {
       const applied = new Set((await db.meta.get('packs'))?.applied ?? [])
       const now = []
       for (const pack of packs.filter(p => !applied.has(p.id))) {
         const exercises = await db.exercises.toArray(), groups = await db.groups.orderBy('order').toArray()
         if (pack.kind === 'curate') {
           const setCounts = {}
-          for (const m of pack.merges ?? []) setCounts[m.from] = await db.sets.where('exerciseId').equals(m.from).count()
+          for (const m of pack.merges ?? []) setCounts[m.from] = (await db.sets.where('exerciseId').equals(m.from).count()) + (await db.partnerSets.where('exerciseId').equals(m.from).count())
           const plan = planCuration(pack, { exercises, groups, setCounts })
           for (const { id, changes } of plan.exerciseUpdates) await db.exercises.update(id, changes)
           for (const { id, changes } of plan.groupUpdates) await db.groups.update(id, changes)

@@ -23,7 +23,7 @@ beforeEach(async () => {
 describe('repo', () => {
   it('seeds once', async () => {
     expect(await repo.seedIfEmpty()).toBe(false)
-    expect((await repo.library()).groups).toHaveLength(14)
+    expect((await repo.library()).groups).toHaveLength(17)
   })
 
   it('logs ad-hoc sets with a date and no session', async () => {
@@ -78,7 +78,7 @@ describe('repo', () => {
     expect(await repo.db.exercises.get('upright-row')).toBeUndefined()
     const kb = await repo.db.groups.get('kettlebell-supergroup')
     expect(kb.exerciseIds).not.toContain('halos')
-    expect(kb.exerciseIds).toHaveLength(10)
+    expect(kb.exerciseIds).toHaveLength(11)
   })
 
   it('backup restores to an identical store', async () => {
@@ -199,7 +199,7 @@ describe('upgrade to v3', () => {
 
   it('a fresh install seeds every group once', async () => {
     const groups = (await repo.library()).groups
-    expect(groups.map(g => g.name)).toEqual(['Kettlebell Supergroup', 'My Warm up Routine', 'Biceps', 'Triceps', 'Shoulders', 'Leg Day', 'Core', 'Back', 'Push ups', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Kegels · Men', 'Kegels · Women'])
+    expect(groups.map(g => g.name)).toEqual(['Kettlebell Supergroup', 'My Warm up Routine', 'Biceps', 'Triceps', 'Shoulders', 'Leg Day', 'Core', 'Back', 'Push ups', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Forearms', 'Functional', 'Landmine', 'Kegels · Men', 'Kegels · Women'])
   })
 })
 
@@ -556,13 +556,13 @@ describe('lifts per rep on compound moves', async () => {
 describe('plans, routines and the after-session note', () => {
   const file = {
     format: 'sets/plan', name: 'Challenge', start: '2026-10-16', days: 30,
-    week: { fri: { name: 'Kettlebells', items: [{ exercise: 'Halos', sets: 3, reps: 12 }, { exercise: 'Cable Glute Kickback', es: 'Patada de glúteo', sets: 3, reps: 15 }] } },
+    week: { fri: { name: 'Kettlebells', items: [{ exercise: 'Halos', sets: 3, reps: 12 }, { exercise: 'Banded Glute Kickback', es: 'Patada de glúteo', sets: 3, reps: 15 }] } },
   }
 
   it('imports a plan as the active one, adds the missing exercises, replaces it on re-import', async () => {
     const { plan, created } = await repo.importPlan(file)
-    expect(created.map(e => e.id)).toEqual(['cable-glute-kickback'])
-    expect(await repo.db.exercises.get('cable-glute-kickback')).toMatchObject({ name: 'Cable Glute Kickback', names: { es: 'Patada de glúteo' } })
+    expect(created.map(e => e.id)).toEqual(['banded-glute-kickback'])
+    expect(await repo.db.exercises.get('banded-glute-kickback')).toMatchObject({ name: 'Banded Glute Kickback', names: { es: 'Patada de glúteo' } })
     expect((await repo.activePlan()).id).toBe(plan.id)
     expect(plan.week.fri.items[0].exerciseId).toBe('halos')
 

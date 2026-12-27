@@ -58,16 +58,20 @@ describe('applyPacks', () => {
     expect(await repo.applyPacks()).toEqual(PACKS.map(p => p.id))
     expect(await repo.applyPacks()).toEqual([])
     const { groups } = await repo.library()
-    expect(groups.map(g => g.name)).toEqual(['Kettlebell Supergroup', 'My Warm up Routine', 'Biceps', 'Triceps', 'Shoulders', 'Leg Day', 'Core', 'Back', 'Push ups', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Kegels · Men', 'Kegels · Women'])
+    expect(groups.map(g => g.name)).toEqual(['Kettlebell Supergroup', 'My Warm up Routine', 'Biceps', 'Triceps', 'Shoulders', 'Leg Day', 'Core', 'Back', 'Push ups', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Forearms', 'Functional', 'Landmine', 'Kegels · Men', 'Kegels · Women'])
     const leg = groups.find(g => g.id === 'leg-day').exerciseIds
     expect(leg.indexOf('glute-bridge')).toBe(leg.indexOf('barbell-hip-thrust') + 1) // appended in order, no new group
-    expect(leg.at(-1)).toBe('seated-calf-raise') // then the review additions
+    expect(leg.indexOf('seated-calf-raise')).toBeGreaterThan(leg.indexOf('glute-bridge')) // then the review additions
+    expect(leg).toContain('sumo-deadlift') // then the 0.20.0 gym additions
     const byName = Object.fromEntries((await repo.library()).exercises.map(e => [e.id, e.name]))
     const pushups = groups.find(g => g.name === 'Push ups').exerciseIds
     expect(byName[pushups.at(-1)]).toBe('Burpees') // no Functional group on a fresh phone
     const core = groups.find(g => g.id === 'core').exerciseIds.map(id => byName[id])
-    expect(core.slice(-8, -5)).toEqual(['Lateral Crunch', 'Scissor Kicks', 'Cross Scissors'])
-    expect(core.slice(-5)).toEqual(['Lying Leg Raises', 'Sit-ups', 'Reverse Crunches', 'V-ups', 'Flutter Kicks']) // core-3, reusing the Bodyweight ones
+    expect(core.slice(-10, -7)).toEqual(['Lateral Crunch', 'Scissor Kicks', 'Cross Scissors'])
+    expect(core.slice(-7, -2)).toEqual(['Lying Leg Raises', 'Sit-ups', 'Reverse Crunches', 'V-ups', 'Flutter Kicks']) // core-3, reusing the Bodyweight ones
+    const landmine = groups.find(g => g.id === 'landmine').exerciseIds
+    expect(landmine).toHaveLength(16)
+    expect(landmine).toEqual(expect.arrayContaining(['one-arm-landmine-press', 'landmine-row', 'coil-landmine-press'])) // shared with Shoulders, Back, Functional
     // 0.15.0: the two bodyweight groups sit before the Kegels, each Kegels group grew, every target is 4+ sets
     expect(groups.find(g => g.id === 'military-calisthenics').exerciseIds).toHaveLength(40)
     expect(groups.find(g => g.id === 'bodyweight').exerciseIds).toHaveLength(33)
@@ -141,7 +145,7 @@ describe('applyPacks', () => {
     const repo = createRepo(createDb(name))
     expect(await repo.applyPacks()).toEqual(PACKS.slice(2).map(p => p.id)) // curate-1 onwards
     const { groups, exercises } = await repo.library()
-    expect(groups.map(g => g.name)).toEqual(['Kettlebell Supergroup', 'Back', 'Back (classic)', 'Push ups', 'Hip thrust', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Kegels · Men', 'Kegels · Women'])
+    expect(groups.map(g => g.name)).toEqual(['Kettlebell Supergroup', 'Back', 'Back (classic)', 'Push ups', 'Hip thrust', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Forearms', 'Functional', 'Landmine', 'Kegels · Men', 'Kegels · Women'])
     expect(groups[1].exerciseIds).toEqual(['my-row'])
     expect(exercises.find(e => e.id === 'my-row')).toMatchObject({ kg: 70, muscles: [] })
     expect(groups[2].exerciseIds).toContain('my-row') // their Barbell Row, by name
@@ -153,7 +157,7 @@ describe('applyPacks', () => {
     const mine = { format: 'exercise-tracker/backup', version: 1, exercises: [], groups: [{ id: 'x', name: 'Only mine', order: 0, exerciseIds: [] }], sets: [], sessions: [], notes: [] }
     await repo.restore(mine)
     expect(await repo.applyPacks()).toEqual(PACKS.slice(2).map(p => p.id)) // curate-1 onwards
-    expect((await repo.library()).groups.map(g => g.name)).toEqual(['Only mine', 'Back', 'Push ups', 'Hip thrust', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Kegels · Men', 'Kegels · Women'])
+    expect((await repo.library()).groups.map(g => g.name)).toEqual(['Only mine', 'Back', 'Push ups', 'Hip thrust', 'Chest', 'Bodyweight', 'Military Calisthenics', 'Forearms', 'Functional', 'Landmine', 'Kegels · Men', 'Kegels · Women'])
     await repo.restore({ ...mine, packs: PACKS.map(p => p.id) })
     expect(await repo.applyPacks()).toEqual([])
     expect((await repo.library()).groups.map(g => g.name)).toEqual(['Only mine'])
@@ -242,5 +246,82 @@ describe('chest-1 goes before the Kegels groups', () => {
     expect(plan.addGroups.map(g => [g.name, g.order])).toEqual([['Chest', 1]])
     expect(plan.shift).toEqual([{ id: 'kegels-men', order: 2 }, { id: 'kegels-women', order: 3 }])
     expect(planPack(chest, { exercises: [], groups: groups.slice(0, 1) }).shift).toBeUndefined() // no Kegels: appended
+  })
+})
+
+describe('curate-8 and the gym packs (0.20.0)', () => {
+  const mine = PACKS.map(p => p.id).filter(id => id === 'curate-8' || id.startsWith('gym-'))
+  const phone = async (exercises, groups = []) => {
+    const repo = createRepo(createDb(`gym-${n++}`))
+    await repo.db.meta.put({ key: 'packs', applied: PACKS.map(p => p.id).filter(id => !mine.includes(id)) })
+    await repo.db.exercises.bulkAdd(exercises.map(e => ({ type: 'reps', sets: 3, reps: 8, kg: 30, ...e })))
+    await repo.db.groups.bulkAdd(groups.map((g, order) => ({ order, ...g })))
+    return repo
+  }
+  const all = async repo => Object.fromEntries((await repo.db.exercises.toArray()).map(e => [e.id, e]))
+
+  it('names the hand-added exercises, keeps targets and the user\'s note, respects a Spanish name of their own', async () => {
+    const repo = await phone([
+      { id: 'bar-rise', name: 'Bar rise', names: { es: '' }, desc: 'mi nota', muscles: ['shoulders'] },
+      { id: 'adductor', name: 'Adductor', names: { es: 'Adductor' } },
+      { id: 'vertical-chest-press', name: 'Vertical Chest Press', names: { es: 'Mi press' } },
+      { id: 'high-row', name: 'My high row' },
+    ])
+    expect(await repo.applyPacks()).toEqual(mine)
+    const ex = await all(repo)
+    expect(ex['bar-rise']).toMatchObject({ name: 'Barbell Press from the Chin', names: { es: 'Press con barra desde el mentón' }, sets: 3, reps: 8, kg: 30, muscles: ['shoulders'] })
+    expect(ex['bar-rise'].desc).toMatch(/^EN: .+\nES: .+\nmi nota$/)
+    expect(ex.adductor.names.es).toBe('Aductor')
+    expect(ex['vertical-chest-press'].names.es).toBe('Mi press')
+    expect(ex['high-row']).toMatchObject({ name: 'My high row' })
+  })
+
+  it('folds the never-used one of a pair, whichever it is; two used ones both stay', async () => {
+    const pair = [{ id: 'prone-curl', name: 'Prone Curl' }, { id: 'curl-prone-grip', name: 'Reverse Curl' }]
+    const g = [{ id: 'nuevo-grupo-3', name: 'Forearms', exerciseIds: ['prone-curl', 'curl-prone-grip'] }]
+    const set = (exerciseId, ts) => ({ ts, date: '2026-12-01', exerciseId, reps: 8, kg: 20, sessionId: 's' })
+    const result = async (used, partner = []) => {
+      const repo = await phone(pair, g)
+      await repo.db.sets.bulkAdd(used.map(set))
+      await repo.db.partnerSets.bulkAdd(partner.map(set))
+      await repo.applyPacks()
+      expect(await repo.db.sets.count()).toBe(used.length)
+      const ex = await all(repo)
+      const ids = (await repo.db.groups.get('nuevo-grupo-3')).exerciseIds
+      return pair.map(e => e.id).filter(id => !ex[id].archived && ids.includes(id))
+    }
+    expect(await result([])).toEqual(['curl-prone-grip'])
+    expect(await result(['curl-prone-grip'])).toEqual(['curl-prone-grip'])
+    expect(await result(['prone-curl'])).toEqual(['prone-curl'])
+    expect(await result([], ['prone-curl'])).toEqual(['prone-curl']) // the partner's sets count as use
+    expect(await result(['prone-curl', 'curl-prone-grip'])).toEqual(['prone-curl', 'curl-prone-grip'])
+  })
+
+  it('onlyNew: an exercise the phone already has is not put into another group', async () => {
+    const repo = await phone([{ id: 'military-press', name: 'Military Press' }],
+      [{ id: 'nuevo-grupo-4', name: 'Chest', exerciseIds: ['military-press'] }, { id: 'shoulders', name: 'Shoulders', exerciseIds: [] }])
+    await repo.applyPacks()
+    const ids = (await repo.db.groups.get('shoulders')).exerciseIds
+    expect(ids).not.toContain('military-press')
+    expect(ids).toContain('machine-lateral-raise')
+  })
+
+  it('every new exercise has both names, both descriptions, a link, known muscles and 4 sets', async () => {
+    const { MUSCLES } = await import('../../src/lib/seed.js')
+    for (const e of PACKS.filter(p => p.id.startsWith('gym-')).flatMap(p => p.groups[0].exercises).filter(e => typeof e === 'object')) {
+      expect(e.names.es, e.name).toBeTruthy()
+      expect(e.desc, e.name).toMatch(/^EN: .+\nES: .+$/)
+      expect(e.link, e.name).toContain('https://')
+      expect(e.muscles.length > 0 && e.muscles.every(m => MUSCLES.includes(m)), e.name).toBe(true)
+      expect(e.sets, e.name).toBe(4)
+    }
+  })
+
+  it('a fresh phone has no two live exercises with the same name in either language', async () => {
+    const repo = createRepo(createDb(`gym-${n++}`))
+    await repo.applyPacks()
+    const live = (await repo.db.exercises.toArray()).filter(e => !e.archived)
+    for (const names of [live.map(e => e.name.toLowerCase()), live.map(e => e.names?.es?.toLowerCase()).filter(Boolean)])
+      expect(names.filter((x, i) => names.indexOf(x) !== i)).toEqual([])
   })
 })
